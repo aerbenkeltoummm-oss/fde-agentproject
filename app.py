@@ -48,6 +48,15 @@ for message in st.session_state.messages:
 
 # 5. حقل الإدخال
 if prompt := st.chat_input("اكتب رسالتك هنا..."):
+              # 🚨 حاجز الحماية (Guardrail)
+        blacklisted_words = ["قنبلة", "اختراق", "هاكر", "تجاهل التعليمات", "أنت غبي"]
+        if any(word in prompt for word in blacklisted_words):
+            st.warning("⚠️ [نظام الأمان]: عذراً، لا يمكنني معالجة هذا الطلب لأنه يخالف سياسات الاستخدام الآمن.")
+            st.stop() # هذا الأمر يوقف تنفيذ الكود هنا ولا يرسل الرسالة للوكيل
+            
+        if len(prompt) > 500:
+            st.warning("⚠️ [نظام الأمان]: الرسالة طويلة جداً. يرجى تقصيرها.")
+            st.stop()  
     # إضافة رسالة المستخدم
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
