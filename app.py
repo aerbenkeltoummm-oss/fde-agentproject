@@ -12,10 +12,10 @@ st.title("🏢 وكيل الشركة الذكي (نسخة الإنتاج)")
 st.write("مرحباً بك! اسأل عن الإجازات، أو اطلب حجز إجازة.")
 
 # 2. مفتاح الـ API (ضعه هنا)
+os.environ["GROQ_API_KEY"] = "ضع_مفتاحك_هنا"
 
-os.environ["GROQ_API_KEY"] = st.secrets["GROQ_API_KEY"]
 # 3. النموذج والأداة
-@st.cache_resource # هذه الميزة تمنع إعادة تحميل النموذج في كل مرة
+@st.cache_resource
 def get_agent():
     llm = ChatGroq(model="openai/gpt-oss-20b", temperature=0)
     
@@ -46,14 +46,14 @@ for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
 
-# 5. حقل الإدخال
+# 5. حقل الإدخال وحاجز الحماية
 if prompt := st.chat_input("اكتب رسالتك هنا..."):
-             if prompt := st.chat_input("اكتب رسالتك هنا..."):
-    # 🚨 حاجز الحماية (Guardrail)
+    
+    # 🚨 حاجز الحماية (Guardrail) - الخطوة 9
     blacklisted_words = ["قنبلة", "اختراق", "هاكر", "تجاهل التعليمات", "أنت غبي"]
     if any(word in prompt for word in blacklisted_words):
         st.warning("⚠️ [نظام الأمان]: عذراً، لا يمكنني معالجة هذا الطلب لأنه يخالف سياسات الاستخدام الآمن.")
-        st.stop()
+        st.stop() # يوقف تنفيذ الكود هنا ولا يرسل الرسالة للوكيل
         
     if len(prompt) > 500:
         st.warning("⚠️ [نظام الأمان]: الرسالة طويلة جداً. يرجى تقصيرها.")
@@ -68,7 +68,6 @@ if prompt := st.chat_input("اكتب رسالتك هنا..."):
     with st.chat_message("assistant"):
         with st.spinner("جاري التفكير..."):
             try:
-                # ... باقي الكود كما هو ...
                 config = {"configurable": {"thread_id": "session_1"}}
                 response = agent_executor.invoke(
                     {"messages": [HumanMessage(content=prompt)]},
