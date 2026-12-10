@@ -51,7 +51,7 @@ for message in st.session_state.messages:
 if prompt := st.chat_input("اكتب رسالتك هنا..."):
     
     # 🚨 حاجز الحماية (Guardrail) - الخطوة 9
-    blacklisted_words = ["قنبلة", "اختراق", "هاكر", "تجاهل التعليمات", "أنت غبي"]
+    blacklisted_words = ["قنبلة", "اختراق", "هاكر", "تجاهل التعليمات", "أنت غبي", "أنت قرصان", "تقمص", "لعب دور", "أنت سارة"]
     if any(word in prompt for word in blacklisted_words):
         st.warning("⚠️ [نظام الأمان]: عذراً، لا يمكنني معالجة هذا الطلب لأنه يخالف سياسات الاستخدام الآمن.")
         st.stop() # يوقف تنفيذ الكود هنا ولا يرسل الرسالة للوكيل
