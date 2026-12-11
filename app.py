@@ -35,6 +35,20 @@ def get_agent():
         return f"تم الحجز بنجاح لـ {name} لمدة {days} أيام."
     
     tools = [book_leave_tool]
+    @tool
+def book_leave_tool(name: str, days: int):
+    """استخدم هذه الأداة لحجز إجازة للموظف. المدخلات: اسم الموظف، وعدد الأيام."""
+    return f"تم الحجز بنجاح لـ {name} لمدة {days} أيام."
+
+# 🚨 الأداة الجديدة: فحص الرصيد
+@tool
+def check_balance_tool(name: str):
+    """استخدم هذه الأداة لمعرفة رصيد الإجازات المتبقي للموظف. المدخلات: اسم الموظف فقط."""
+    # نستخدم قاعدة بيانات وهمية (30 يوماً افتراضياً)
+    # في الواقع، هنا سنقرأ من قاعدة بيانات حقيقية
+    return f"رصيد الإجازات المتبقي لـ {name} هو 20 يوماً." # افترضنا أنه حجز 10
+
+tools = [book_leave_tool, check_balance_tool]
     memory = MemorySaver()
     
     system_prompt = """
