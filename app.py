@@ -22,7 +22,7 @@ st.title("🏢 وكيل الشركة الذكي (نسخة الإنتاج)")
 st.write("مرحباً بك! اسأل عن الإجازات، أو اطلب حجز إجازة.")
 
 # 2. مفتاح الـ API (ضعه هنا)
-os.environ["GROQ_API_KEY"] = "ضع_مفتاحك_هنا"
+os.environ["GROQ_API_KEY"] = st.secrets["GROQ_API_KEY"]
 
 # 3. النموذج والأداة
 @st.cache_resource
