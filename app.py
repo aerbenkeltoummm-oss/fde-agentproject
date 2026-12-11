@@ -1,5 +1,15 @@
-import streamlit as st
 import os
+import sys
+
+# 🚨 إصلاح مشكلة الترميز العربي
+os.environ["PYTHONIOENCODING"] = "utf-8"
+if sys.version_info >= (3, 7):
+    sys.stdout.reconfigure(encoding='utf-8')
+    sys.stderr.reconfigure(encoding='utf-8')
+
+import streamlit as st
+from langchain_groq import ChatGroq
+# ... باقي الاستيرادات ...
 from langchain_groq import ChatGroq
 from langgraph.prebuilt import create_react_agent
 from langgraph.checkpoint.memory import MemorySaver
