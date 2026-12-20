@@ -51,8 +51,8 @@ def get_gsheet():
 
     # ⚠️ نفس معرف الجدول الذي نجح في كولاب
     spreadsheet_id = "OqpD9yh2xtK1vtujhlmv6BKeeQam1g3CJwIeus"
-    return client.open_by_key(spreadsheet_id).worksheet("Sheet1")
-
+    # بدلاً من get_worksheet(0)
+return client.open_by_key(spreadsheet_id).worksheet("Sheet1")
 def get_balance_from_sheet(name):
     try:
         sheet = get_gsheet()
