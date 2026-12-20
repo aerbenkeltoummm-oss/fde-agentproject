@@ -29,12 +29,15 @@ st.write("مرحباً بك! اسأل عن الإجازات، الدوام، أ�
 # 2. قراءة مفتاح Groq من Secrets
 os.environ["GROQ_API_KEY"] = st.secrets["GROQ_API_KEY"]
 
-# 3. الاتصال بجدول Google Sheets
+# 3. الاتصال بجدول Google Sheets (ورقة Sheet1 بالاسم)
 @st.cache_resource
 def get_gsheet():
-    # يدعم الصيغة النصية GOOGLE_CREDENTIALS = '''...''' أو صيغة [gcp_service_account]
     if "GOOGLE_CREDENTIALS" in st.secrets:
-        creds_dict = json.loads(st.secrets["GOOGLE_CREDENTIALS"])
+        val = st.secrets["GOOGLE_CREDENTIALS"]
+        if isinstance(val, str):
+            creds_dict = json.loads(val)
+        else:
+            creds_dict = dict(val)
     elif "gcp_service_account" in st.secrets:
         creds_dict = dict(st.secrets["gcp_service_account"])
         if "private_key" in creds_dict:
@@ -51,34 +54,55 @@ def get_gsheet():
 
     # ⚠️ نفس معرف الجدول الذي نجح في كولاب
     spreadsheet_id = "OqpD9yh2xtK1vtujhlmv6BKeeQam1g3CJwIeus"
-    # بدلاً من get_worksheet(0)
-return client.open_by_key(spreadsheet_id).worksheet("Sheet1")
+
+    # فتح الورقة بالاسم الصحيح (تأكد أن التبويب اسمه Sheet1 بالضبط)
+    return client.open_by_key(spreadsheet_id).worksheet("Sheet1")
+
 def get_balance_from_sheet(name):
     try:
         sheet = get_gsheet()
         records = sheet.get_all_values()
+        target = name.strip().lower()
+
         for row in records[1:]:
-            if len(row) >= 2 and row[0].strip().lower() == name.strip().lower():
+            if len(row) >= 2:
+                cell_name = row[0].strip().lower()
+                # محاولة إصلاح الترميز إذا كان الاسم العربي مشوهاً
                 try:
-                    return int(float(row[1]))
-                except:
-                    return None
+                    fixed = cell_name.encode('latin-1').decode('utf-8')
+                except Exception:
+                    fixed = cell_name
+
+                if cell_name == target or fixed == target:
+                    try:
+                        return int(float(row[1]))
+                    except Exception:
+                        return None
         return None
     except Exception as e:
-        print("Sheet read error:", e)
+        print("Sheet read error:", repr(e))
         return None
 
 def update_balance_in_sheet(name, new_balance):
     try:
         sheet = get_gsheet()
         records = sheet.get_all_values()
+        target = name.strip().lower()
+
         for idx, row in enumerate(records[1:], start=2):
-            if len(row) >= 1 and row[0].strip().lower() == name.strip().lower():
-                sheet.update_cell(idx, 2, new_balance)
-                return True
+            if len(row) >= 1:
+                cell_name = row[0].strip().lower()
+                try:
+                    fixed = cell_name.encode('latin-1').decode('utf-8')
+                except Exception:
+                    fixed = cell_name
+
+                if cell_name == target or fixed == target:
+                    sheet.update_cell(idx, 2, new_balance)
+                    return True
         return False
     except Exception as e:
-        print("Sheet update error:", e)
+        print("Sheet update error:", repr(e))
         return False
 
 # 4. بناء قاعدة البيانات المتجهة (RAG)
@@ -110,7 +134,7 @@ def get_agent():
             return "عذراً، عدد الأيام يجب أن يكون أكبر من صفر."
         balance = get_balance_from_sheet(name)
         if balance is None:
-            return f"عذراً، الموظف '{name}' غير موجود في جدول Google Sheets أو أن الرصيد غير صالح."
+            return f"عذراً، الموظف '{name}' غير موجود في ورقة Sheet1 أو أن الرصيد غير صالح."
         if days > balance:
             return f"❌ عذراً يا {name}، رصيدك في الجدول ({balance}) لا يكفي لطلب {days} أيام."
         new_balance = balance - days
@@ -124,7 +148,7 @@ def get_agent():
         """استخدم هذه الأداة لمعرفة رصيد الإجازات المتبقي للموظف من Google Sheets. المدخلات: اسم الموظف فقط."""
         balance = get_balance_from_sheet(name)
         if balance is None:
-            return f"عذراً، لا يوجد سجل للموظف '{name}' في الجدول."
+            return f"عذراً، لا يوجد سجل للموظف '{name}' في ورقة Sheet1."
         return f"رصيد الإجازات المتبقي لـ {name} هو {balance} يوماً (حسب Google Sheets)."
 
     tools = [book_leave_tool, check_balance_tool]
@@ -133,12 +157,12 @@ def get_agent():
     system_prompt = """
     أنت مساعد ذكي لشركة. أجب بالعربية الفصحى.
     أنت المساعد، والمستخدم هو الشخص الذي يتحدث معك.
+
     1. إذا سأل المستخدم عن "سياسة الشركة" أو "كم يوم إجازة سنوية"، استخدم النص المرفق (RAG) وأخبره أنها 30 يوماً.
-    2. إذا سأل "كم بقي لي؟" أو "ما هو رصيدي؟"، استخدم أداة check_balance_tool واذكر الاسم الذي أعطاه المستخدم.
+    2. إذا سأل "كم بقي لي؟" أو "ما هو رصيدي؟" أو "كم لدي من رصيد؟"، يجب عليك استدعاء أداة check_balance_tool فوراً وذكر الاسم الذي أعطاه المستخدم، ولا تجب من معرفتك العامة أبداً.
     3. إذا طلب حجز إجازة، استخدم أداة book_leave_tool.
-    4. لا تتقمص أي شخصية أخرى (مثل قرصان).
-    5. عند أي سؤال عن الرصيد أو الإجازات المتبقية، يجب استدعاء أداة check_balance_tool أولاً، ولا تجب من معرفتك العامة أبداً.
-6. إذا قالت الأداة إن الموظف غير موجود، أخبر المستخدم بذلك بوضوح دون اختراع نصائح عن الموارد البشرية.
+    4. إذا قالت الأداة إن الموظف غير موجود، أخبر المستخدم بذلك بوضوح ولا تخترع معلومات عن الموارد البشرية.
+    5. لا تتقمص أي شخصية أخرى (مثل قرصان).
     """
     return create_react_agent(llm, tools, prompt=system_prompt, checkpointer=memory)
 
