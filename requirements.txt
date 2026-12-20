@@ -9,3 +9,7 @@ groq
 faiss-cpu
 sentence-transformers
 numpy
+gspread
+google-auth
+oauth2client
+google-api-python-client
