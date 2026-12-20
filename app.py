@@ -26,12 +26,12 @@ st.set_page_config(page_title="وكيل الشركة الذكي", page_icon="�
 st.title("🏢 وكيل الشركة الذكي (ذاكرة Google Sheets الدائمة)")
 st.write("مرحباً بك! اسأل عن الإجازات، الدوام، أو اطلب حجز إجازة (تُحفظ فعلياً في Google Sheets).")
 
-# 2. قراءة مفتاح Groq من Secrets
+# 2. قراءة مفتاح Groq من Secrets في الخيط الرئيسي
 os.environ["GROQ_API_KEY"] = st.secrets["GROQ_API_KEY"]
 
-# 3. الاتصال بجدول Google Sheets (ورقة Sheet1 بالاسم)
-@st.cache_resource
-def get_gsheet():
+# 3. 🚨 تهيئة عميل Google Sheets في الخيط الرئيسي (مرة واحدة) قبل أي أداة
+#    هذا يمنع خطأ NoSessionContext() الذي يحدث عند تنفيذ الأدوات في خيط خلفي
+def init_gsheet_client():
     if "GOOGLE_CREDENTIALS" in st.secrets:
         val = st.secrets["GOOGLE_CREDENTIALS"]
         if isinstance(val, str):
@@ -54,20 +54,19 @@ def get_gsheet():
 
     # ⚠️ نفس معرف الجدول الذي نجح في كولاب
     spreadsheet_id = "OqpD9yh2xtK1vtujhlmv6BKeeQam1g3CJwIeus"
-
-    # فتح الورقة بالاسم الصحيح (تأكد أن التبويب اسمه Sheet1 بالضبط)
     return client.open_by_key(spreadsheet_id).worksheet("Sheet1")
+
+# تهيئة العميل في متغير عام (global) — يتم استدعاؤها في الخيط الرئيسي
+GSHEET = init_gsheet_client()
 
 def get_balance_from_sheet(name):
     try:
-        sheet = get_gsheet()
-        records = sheet.get_all_values()
+        records = GSHEET.get_all_values()
         target = name.strip().lower()
 
         for row in records[1:]:
             if len(row) >= 2:
                 cell_name = row[0].strip().lower()
-                # محاولة إصلاح الترميز إذا كان الاسم العربي مشوهاً
                 try:
                     fixed = cell_name.encode('latin-1').decode('utf-8')
                 except Exception:
@@ -85,8 +84,7 @@ def get_balance_from_sheet(name):
 
 def update_balance_in_sheet(name, new_balance):
     try:
-        sheet = get_gsheet()
-        records = sheet.get_all_values()
+        records = GSHEET.get_all_values()
         target = name.strip().lower()
 
         for idx, row in enumerate(records[1:], start=2):
@@ -98,7 +96,7 @@ def update_balance_in_sheet(name, new_balance):
                     fixed = cell_name
 
                 if cell_name == target or fixed == target:
-                    sheet.update_cell(idx, 2, new_balance)
+                    GSHEET.update_cell(idx, 2, new_balance)
                     return True
         return False
     except Exception as e:
