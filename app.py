@@ -53,7 +53,7 @@ def init_gsheet_client():
     client = gspread.authorize(creds)
 
     # ⚠️ نفس معرف الجدول الذي نجح في كولاب
-    spreadsheet_id = "OqpD9yh2xtK1vtujhlmv6BKeeQam1g3CJwIeus"
+    spreadsheet_id = "1H0OqpD9yh2xtQ7wK1vtujhlmv6BKeeQam1g3CJwIeus"
     return client.open_by_key(spreadsheet_id).worksheet("Sheet1")
 
 # تهيئة العميل في متغير عام (global) — يتم استدعاؤها في الخيط الرئيسي
